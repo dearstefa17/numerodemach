@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratorio Virtual: Número de Mach y Propagación de Ondas</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- KaTeX para fórmulas matemáticas -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"
+          onload="window.katexReady = true; renderAllMath();"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(6, 182, 212, 0.08), transparent 32%),
+        radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.08), transparent 34%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06), transparent 36%);
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    canvas {
+      display: block;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.65);
+    }
+    .regime-btn {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .regime-btn:hover {
+      transform: translateY(-1px);
+    }
+    .regime-btn.active-regime {
+      box-shadow: 0 0 22px rgba(6, 182, 212, 0.28);
+      border-color: rgba(34, 211, 238, 0.85) !important;
+      background: rgba(8, 51, 68, 0.55) !important;
+    }
+    .prop-btn {
+      transition: all 0.2s ease;
+    }
+    .prop-btn.active-prop-up {
+      border-color: rgba(16, 185, 129, 0.85) !important;
+      background: rgba(6, 78, 59, 0.48) !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.22);
+    }
+    .prop-btn.active-prop-stat {
+      border-color: rgba(245, 158, 11, 0.9) !important;
+      background: rgba(120, 53, 15, 0.48) !important;
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.24);
+    }
+    .prop-btn.active-prop-down {
+      border-color: rgba(244, 63, 94, 0.9) !important;
+      background: rgba(136, 19, 55, 0.45) !important;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.24);
+    }
+    .custom-range {
+      accent-color: #06b6d4;
+    }
+    /* Custom Mach gradient track */
+    input[type="range"].mach-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg,
+        #38bdf8 0%,
+        #10b981 10%,
+        #f59e0b 12.5%,
+        #f97316 18%,
+        #f43f5e 62%,
+        #c026d3 100%);
+      outline: none;
+    }
+    input[type="range"].mach-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #06b6d4;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.8);
+      cursor: pointer;
+    }
+    input[type="range"].mach-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid #06b6d4;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.8);
+      cursor: pointer;
+    }
+    .table-row-clickable {
+      transition: background-color 0.15s ease;
+    }
+    .table-row-clickable:hover {
+      background-color: rgba(30, 41, 59, 0.85);
+    }
+    .table-row-active {
+      background-color: rgba(8, 51, 68, 0.65) !important;
+      outline: 1px solid rgba(34, 211, 238, 0.5);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col p-3 md:p-5 select-none">
+
+  <!-- ==================== ENCABEZADO ==================== -->
+  <header class="glass-panel rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-cyan-500/25">
+    <div class="flex items-center space-x-3.5">
+      <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 shrink-0">
+        <!-- Mach Cone SVG Icon -->
+        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12h18M5 12l14-7M5 12l14 7"/>
+          <circle cx="14" cy="12" r="3.2" stroke-width="1.8" stroke-dasharray="2 2"/>
+          <circle cx="5" cy="12" r="1.8" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg md:text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-200 to-fuchsia-300">
+          Laboratorio Virtual: Número de Mach (\(M\)) y Propagación de Perturbaciones
+        </h1>
+        <p class="text-xs md:text-sm text-slate-400">
+          Regímenes <span class="text-sky-300 font-semibold">Subsónico</span> &bull;
+          <span class="text-amber-300 font-semibold">Transónico / Sónico</span> &bull;
+          <span class="text-rose-400 font-semibold">Supersónico</span> &bull;
+          <span class="text-fuchsia-400 font-semibold">Hipersónico</span>
+          &mdash; Propagación aguas arriba, frente estacionario y arrastre aguas abajo
+        </p>
+      </div>
+    </div>
+
+    <!-- Fórmulas clave siempre visibles -->
+    <div class="flex flex-wrap items-center gap-2 text-xs font-mono bg-slate-950/80 px-3.5 py-2 rounded-xl border border-slate-700/70">
+      <span class="bg-cyan-950/80 text-cyan-200 px-2.5 py-1 rounded border border-cyan-500/35">
+        \(M = \dfrac{V}{c}\)
+      </span>
+      <span class="bg-emerald-950/80 text-emerald-300 px-2.5 py-1 rounded border border-emerald-500/35">
+        \(c = \sqrt{\gamma R T}\)
+      </span>
+      <span class="bg-amber-950/80 text-amber-300 px-2.5 py-1 rounded border border-amber-500/35">
+        \(u_{\pm} = V \pm c = c(M \pm 1)\)
+      </span>
+      <span class="bg-fuchsia-950/80 text-fuchsia-300 px-2.5 py-1 rounded border border-fuchsia-500/35">
+        \(\sin\mu = \dfrac{1}{M}\;(M \ge 1)\)
+      </span>
+    </div>
+  </header>
+
+  <!-- ==================== SELECTORES RÁPIDOS DE PROPAGACIÓN Y RÉGIMEN ==================== -->
+  <section class="glass-panel rounded-2xl p-3.5 mb-4 border border-slate-800/90">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+
+      <!-- BLOQUE A: Selección según tipo de propagación (aguas arriba / estacionario / aguas abajo) -->
+      <div class="lg:col-span-5 flex flex-col justify-between bg-slate-950/60 rounded-xl p-3 border border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+            1. Propagación de la Señal Acústica
+          </span>
+          <span class="text-[10px] font-mono text-slate-400">Relación \(V\) vs \(c\)</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnPropUpstream" onclick="selectPropagation('upstream')"
+                  class="prop-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 hover:border-emerald-500/60">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold text-emerald-300">&larr; Aguas Arriba</span>
+              <span class="text-[10px] font-mono text-emerald-400/90">\(M &lt; 1\)</span>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-tight">
+              \(V &lt; c\). La onda remonta la corriente y avisa al fluido.
+            </p>
+          </button>
+
+          <button id="btnPropStationary" onclick="selectPropagation('stationary')"
+                  class="prop-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 hover:border-amber-500/60">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold text-amber-300">&#9646; Estacionario</span>
+              <span class="text-[10px] font-mono text-amber-400/90">\(M = 1\)</span>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-tight">
+              \(V = c\). Frentes apilados en una barrera sónica fija.
+            </p>
+          </button>
+
+          <button id="btnPropDownstream" onclick="selectPropagation('downstream')"
+                  class="prop-btn text-left p-2.5 rounded-xl border border-slate-700/80 bg-slate-900/70 hover:border-rose-500/60">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-bold text-rose-300">Arrastre &rarr;</span>
+              <span class="text-[10px] font-mono text-rose-400/90">\(M &gt; 1\)</span>
+            </div>
+            <p class="text-[10px] text-slate-400 leading-tight">
+              \(V &gt; c\). Todo es arrastrado dentro del Cono de Mach.
+            </p>
+          </button>
+        </div>
+      </div>
+
+      <!-- BLOQUE B: Selección directa por régimen del Número de Mach -->
+      <div class="lg:col-span-7 flex flex-col justify-between bg-slate-950/60 rounded-xl p-3 border border-slate-800">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+            2. Selecciona un Régimen del Número de Mach
+          </span>
+          <span class="text-[10px] text-cyan-300/90">Haz clic para cargar la simulación instantáneamente</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+          <button id="regBtn-rest" onclick="selectRegime('rest')"
+                  class="regime-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-left">
+            <div class="text-[10px] font-mono text-slate-400">\(M = 0\)</div>
+            <div class="text-xs font-bold text-slate-200">Reposo</div>
+            <div class="text-[10px] text-slate-400 truncate">Isotrópico</div>
+          </button>
+
+          <button id="regBtn-incomp" onclick="selectRegime('incomp')"
+                  class="regime-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-left">
+            <div class="text-[10px] font-mono text-sky-400">\(M &lt; 0.3\)</div>
+            <div class="text-xs font-bold text-sky-300">Subsónico Inc.</div>
+            <div class="text-[10px] text-slate-400 truncate">\(\rho \approx \text{cte}\)</div>
+          </button>
+
+          <button id="regBtn-subsonic" onclick="selectRegime('subsonic')"
+                  class="regime-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-left">
+            <div class="text-[10px] font-mono text-emerald-400">\(0.3 \le M &lt; 0.8\)</div>
+            <div class="text-xs font-bold text-emerald-300">Subsónico Comp.</div>
+            <div class="text-[10px] text-slate-400 truncate">Aguas arriba</div>
+          </button>
+
+          <button id="regBtn-transonic" onclick="selectRegime('transonic')"
+                  class="regime-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-left">
+            <div class="text-[10px] font-mono text-amber-400">\(0.8 \le M \le 1.2\)</div>
+            <div class="text-xs font-bold text-amber-300">Transónico</div>
+            <div class="text-[10px] text-slate-400 truncate">Barrera sónica</div>
+          </button>
+
+          <button id="regBtn-supersonic" onclick="selectRegime('supersonic')"
+                  class="regime-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-left">
+            <div class="text-[10px] font-mono text-rose-400">\(1.2 &lt; M &lt; 5\)</div>
+            <div class="text-xs font-bold text-rose-300">Supersónico</div>
+            <div class="text-[10px] text-slate-400 truncate">Cono de Mach</div>
+          </button>
+
+          <button id="regBtn-hypersonic" onclick="selectRegime('hypersonic')"
+                  class="regime-btn p-2 rounded-xl border border-slate-700/80 bg-slate-900/70 text-left">
+            <div class="text-[10px] font-mono text-fuchsia-400">\(M \ge 5\)</div>
+            <div class="text-xs font-bold text-fuchsia-300">Hipersónico</div>
+            <div class="text-[10px] text-slate-400 truncate">Cono extremo</div>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== ÁREA PRINCIPAL (SIMULACIÓN + PANEL DE INFORMACIÓN) ==================== -->
+  <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+    <!-- COLUMNA IZQUIERDA Y CENTRAL (8 columnas): CANVAS PRINCIPAL + SUB-CANVAS 1D / ESPACIO-TIEMPO -->
+    <div class="xl:col-span-8 flex flex-col gap-4">
+
+      <!-- CANVAS PRINCIPAL DE PROPAGACIÓN DE ONDAS -->
+      <div class="relative glass-panel rounded-2xl overflow-hidden border border-slate-800 shadow-2xl flex flex-col">
+        <!-- Barra superior del canvas -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-950/85 border-b border-slate-800/90">
+          <div class="flex items-center gap-2.5">
+            <span id="badgeRegime" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              Subsónico Compresible
+            </span>
+            <span id="badgePropagation" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-emerald-300 border border-slate-700">
+              &larr; Propagación Aguas Arriba
+            </span>
+          </div>
+
+          <!-- Selector de Marco de Referencia -->
+          <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-lg border border-slate-700/80 text-xs">
+            <button id="frameTunnelBtn" onclick="setReferenceFrame('tunnel')"
+                    class="px-2.5 py-1 rounded-md font-semibold bg-cyan-600/30 text-cyan-200 border border-cyan-500/50 transition">
+              Túnel de Viento (Flujo &rarr;)
+            </button>
+            <button id="frameMovingBtn" onclick="setReferenceFrame('moving')"
+                    class="px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 transition">
+              Fuente Móvil (&larr; Avión)
+            </button>
+          </div>
+        </div>
+
+        <!-- Canvas 2D principal -->
+        <div class="relative w-full h-[430px] md:h-[470px] bg-[#040812]">
+          <canvas id="machCanvas" class="w-full h-full"></canvas>
+
+          <!-- Lectura flotante en vivo de Mach y Ángulo -->
+          <div class="absolute top-3 right-3 bg-slate-950/85 backdrop-blur border border-slate-700/80 rounded-xl px-3.5 py-2 text-right shadow-xl">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Número de Mach</div>
+            <div id="hudMach" class="text-2xl md:text-3xl font-extrabold font-mono text-cyan-300 leading-none my-0.5">0.60</div>
+            <div id="hudAngle" class="text-[11px] font-mono text-slate-300">Sin cono de Mach</div>
+          </div>
+        </div>
+
+        <!-- Barra de control continua de Mach y opciones visuales -->
+        <div class="p-4 bg-slate-950/80 border-t border-slate-800/90 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/70">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnPlayPause" onclick="togglePlay()"
+                      class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 shadow flex items-center gap-1.5">
+                <span id="playPauseIcon">&#10074;&#10074;</span>
+                <span id="playPauseText">Pausar</span>
+              </button>
+              <button onclick="emitSinglePulse()"
+                      class="px-3 py-1.5 rounded-lg text-xs font-bold bg-fuchsia-950/90 hover:bg-fuchsia-900/80 text-fuchsia-200 border border-fuchsia-500/50 shadow">
+                + Emitir Pulso Único
+              </button>
+              <button onclick="clearWaves()"
+                      class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 shadow">
+                Limpiar Ondas
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400">Velocidad anim.:</span>
+              <input id="simSpeedSlider" type="range" min="0.2" max="2.0" step="0.1" value="1.0"
+                     class="w-24 custom-range" oninput="simSpeed = parseFloat(this.value); document.getElementById('simSpeedVal').textContent = simSpeed.toFixed(1) + 'x';">
+              <span id="simSpeedVal" class="font-mono text-[11px] text-cyan-300 w-8">1.0x</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="machSlider" class="text-xs font-bold uppercase tracking-wider text-slate-200 flex items-center gap-2">
+              Control Continuo de Mach (<span class="normal-case">\(M = V / c\)</span>):
+              <span id="machSliderValue" class="normal-case font-mono text-sm text-cyan-300 bg-cyan-950/70 px-2 py-0.5 rounded border border-cyan-500/40">M = 0.60</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="text-slate-400">Saltos exactos:</span>
+              <button onclick="setMach(0.20)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 font-mono border border-slate-700">0.2</button>
+              <button onclick="setMach(0.50)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 font-mono border border-slate-700">0.5</button>
+              <button onclick="setMach(0.85)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 font-mono border border-slate-700">0.85</button>
+              <button onclick="setMach(1.00)" class="px-2 py-0.5 rounded bg-amber-950 hover:bg-amber-900 text-amber-300 font-mono border border-amber-500/60 font-bold">1.0</button>
+              <button onclick="setMach(1.50)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 font-mono border border-slate-700">1.5</button>
+              <button onclick="setMach(2.00)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 font-mono border border-slate-700">2.0</button>
+              <button onclick="setMach(3.00)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-rose-400 font-mono border border-slate-700">3.0</button>
+              <button onclick="setMach(6.00)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-fuchsia-300 font-mono border border-slate-700">6.0</button>
+            </div>
+          </div>
+
+          <input id="machSlider" type="range" min="0" max="8" step="0.01" value="0.60"
+                 class="w-full mach-slider cursor-pointer" oninput="onMachSliderInput(this.value)">
+
+          <!-- Escala proporcional exacta (0..8) debajo del slider -->
+          <div class="relative h-4 text-[10px] font-mono text-slate-400">
+            <span class="absolute left-0">0.0</span>
+            <span class="absolute text-amber-400 font-bold -translate-x-1/2" style="left: 12.5%;">1.0 (Sónico)</span>
+            <span class="absolute text-rose-400 -translate-x-1/2" style="left: 25%;">2.0</span>
+            <span class="absolute text-rose-400 -translate-x-1/2" style="left: 37.5%;">3.0</span>
+            <span class="absolute text-fuchsia-400 font-bold -translate-x-1/2" style="left: 62.5%;">5.0 (Hipers.)</span>
+            <span class="absolute right-0">8.0</span>
+          </div>
+
+          <!-- Casillas de capas didácticas -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80 text-xs">
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input id="chkContinuous" type="checkbox" checked class="accent-cyan-400 rounded">
+                <span>Emisión continua</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input id="chkGeometry" type="checkbox" checked class="accent-fuchsia-400 rounded">
+                <span>Triángulo \(\sin\mu = \frac{ct}{Vt}\)</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input id="chkVectors" type="checkbox" checked class="accent-emerald-400 rounded">
+                <span>Vectores \(V, c, V-c\)</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input id="chkZones" type="checkbox" checked class="accent-amber-400 rounded">
+                <span>Zona de Silencio / Acción</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+                <input id="chkParticles" type="checkbox" checked class="accent-sky-400 rounded">
+                <span>Partículas del fluido</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL INFERIOR: ANÁLISIS DE PROPAGACIÓN 1D + DIAGRAMA ESPACIO-TIEMPO (x, t) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+
+        <!-- Canvas Secundario: Propagación 1D y Diagrama de Características (x vs t) -->
+        <div class="md:col-span-7 glass-panel rounded-2xl p-4 border border-cyan-500/25 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-cyan-300">
+                Análisis de Propagación: Aguas Arriba vs Estacionario vs Arrastre
+              </h2>
+              <p class="text-[11px] text-slate-400">
+                Observa las velocidades características \(u_- = V - c\) y \(u_+ = V + c\)
+              </p>
+            </div>
+            <div class="flex bg-slate-900 rounded-lg p-0.5 border border-slate-700/80 text-[11px]">
+              <button id="subTab1D" onclick="setSubView('1d')"
+                      class="px-2.5 py-1 rounded-md font-semibold bg-cyan-600/30 text-cyan-200 border border-cyan-500/40">
+                Canal 1D
+              </button>
+              <button id="subTabXT" onclick="setSubView('xt')"
+                      class="px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200">
+                Espacio-Tiempo \((x, t)\)
+              </button>
+            </div>
+          </div>
+
+          <div class="relative w-full h-[215px] rounded-xl overflow-hidden bg-[#040812] border border-slate-800">
+            <canvas id="auxCanvas" class="w-full h-full"></canvas>
+          </div>
+
+          <div id="auxCaption" class="mt-2.5 text-[11px] text-slate-300 bg-slate-900/80 rounded-lg px-3 py-2 border border-slate-800 leading-relaxed">
+            <!-- Dinámico -->
+          </div>
+        </div>
+
+        <!-- Panel del Medio Fluido (Velocidad del Sonido c = sqrt(gamma R T)) -->
+        <div class="md:col-span-5 glass-panel rounded-2xl p-4 border border-slate-800 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+              <h2 class="text-sm font-bold text-emerald-300">Propiedades del Medio (\(c = \sqrt{\gamma R T}\))</h2>
+              <span class="text-[10px] font-mono text-slate-400">Gas Ideal</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="text-[11px] font-semibold text-slate-300 block mb-1">Gas / Medio Compresible:</label>
+                <select id="gasSelect" onchange="onGasChange()"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500">
+                  <option value="air" selected>Aire estándar (&gamma; = 1.40, R = 287 J/kg&middot;K)</option>
+                  <option value="helium">Helio (&gamma; = 1.66, R = 2077 J/kg&middot;K)</option>
+                  <option value="co2">Dióxido de Carbono CO&#8322; (&gamma; = 1.29, R = 188.9 J/kg&middot;K)</option>
+                  <option value="steam">Vapor de agua (&gamma; = 1.33, R = 461.5 J/kg&middot;K)</option>
+                </select>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="text-slate-300 font-semibold">Temperatura absoluta (\(T\)):</span>
+                  <span id="tempLabel" class="font-mono text-emerald-300">293 K (20 &deg;C)</span>
+                </div>
+                <input id="tempSlider" type="range" min="180" max="1000" step="5" value="293"
+                       class="w-full custom-range" oninput="onTempChange(this.value)">
+                <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <span>180 K (-93&deg;C)</span>
+                  <span>293 K</span>
+                  <span>1000 K</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Relaciones Isentrópicas (Estancamiento) -->
+          <div class="bg-slate-950/75 rounded-xl p-3 border border-slate-800 space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Efectos de Compresibilidad (Relaciones Isentrópicas)
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-900/90 rounded-lg p-2 border border-slate-800">
+                <div class="text-[10px] text-slate-400">\(T_0 / T\)</div>
+                <div id="valT0T" class="font-mono text-xs font-bold text-amber-300">1.072</div>
+              </div>
+              <div class="bg-slate-900/90 rounded-lg p-2 border border-slate-800">
+                <div class="text-[10px] text-slate-400">\(p_0 / p\)</div>
+                <div id="valP0P" class="font-mono text-xs font-bold text-cyan-300">1.276</div>
+              </div>
+              <div class="bg-slate-900/90 rounded-lg p-2 border border-slate-800">
+                <div class="text-[10px] text-slate-400">\(\rho_0 / \rho\)</div>
+                <div id="valRho0Rho" class="font-mono text-xs font-bold text-fuchsia-300">1.190</div>
+              </div>
+            </div>
+            <p id="compressNote" class="text-[10px] text-slate-400 leading-snug">
+              <!-- Dinámico -->
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ==================== COLUMNA DERECHA (4 columnas): TODA LA INFORMACIÓN DEL NÚMERO DE MACH ==================== -->
+    <aside class="xl:col-span-4 flex flex-col gap-4">
+
+      <!-- TARJETA 1: TELEMETRÍA FÍSICA EN TIEMPO REAL -->
+      <div class="glass-panel rounded-2xl p-4 border border-slate-800">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+          <h2 class="text-sm font-bold text-cyan-300 uppercase tracking-wide">
+            Información que nos da el Número de Mach
+          </h2>
+          <span id="pdeBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">
+            EDP Elíptica
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Velocidad del Flujo (\(V\))</div>
+            <div id="valVms" class="text-base font-bold font-mono text-cyan-300">205.9 m/s</div>
+            <div id="valVkmh" class="text-[11px] font-mono text-slate-400">741 km/h</div>
+          </div>
+
+          <div class="bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Velocidad del Sonido (\(c\))</div>
+            <div id="valCms" class="text-base font-bold font-mono text-emerald-300">343.2 m/s</div>
+            <div id="valCkmh" class="text-[11px] font-mono text-slate-400">1236 km/h</div>
+          </div>
+
+          <div class="bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Frente Aguas Arriba (\(V - c\))</div>
+            <div id="valUminus" class="text-base font-bold font-mono text-emerald-400">-137.3 m/s</div>
+            <div id="valUminusDesc" class="text-[10px] text-emerald-300/80">Avanza contra el flujo</div>
+          </div>
+
+          <div class="bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Frente Aguas Abajo (\(V + c\))</div>
+            <div id="valUplus" class="text-base font-bold font-mono text-sky-300">+549.1 m/s</div>
+            <div class="text-[10px] text-slate-400">Siempre aguas abajo</div>
+          </div>
+
+          <div class="bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Ángulo de Mach (\(\mu\))</div>
+            <div id="valMu" class="text-base font-bold font-mono text-fuchsia-300">No aplica</div>
+            <div id="valSinMu" class="text-[10px] font-mono text-slate-400">\(M &lt; 1\) (sin cono)</div>
+          </div>
+
+          <div class="bg-slate-950/75 p-2.5 rounded-xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 uppercase">Razón Inercia / Elástica (\(M^2\))</div>
+            <div id="valM2" class="text-base font-bold font-mono text-amber-300">0.36</div>
+            <div id="valCompStatus" class="text-[10px] text-amber-300/85">Flujo compresible</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TARJETA 2: EXPLICACIÓN DIDÁCTICA DEL RÉGIMEN SELECCIONADO -->
+      <div id="explanationCard" class="glass-panel rounded-2xl p-4 border border-emerald-500/35 flex-1 flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 id="expTitle" class="text-base font-extrabold text-emerald-300">
+              Régimen Subsónico Compresible
+            </h3>
+            <span id="expRange" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-900 text-slate-200 border border-slate-700">
+              0.3 &le; M &lt; 0.8
+            </span>
+          </div>
+
+          <p id="expSummary" class="text-xs text-slate-200 leading-relaxed mb-3">
+            <!-- Dinámico -->
+          </p>
+
+          <div class="space-y-2 text-xs">
+            <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400 mb-0.5">
+                Propagación de perturbaciones
+              </div>
+              <p id="expPropagation" class="text-slate-300 leading-snug"></p>
+            </div>
+
+            <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400 mb-0.5">
+                Compresibilidad y Naturaleza Física
+              </div>
+              <p id="expPhysics" class="text-slate-300 leading-snug"></p>
+            </div>
+
+            <div class="bg-slate-950/70 rounded-xl p-2.5 border border-slate-800">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-fuchsia-400 mb-0.5">
+                Ejemplos en Ingeniería y Naturaleza
+              </div>
+              <p id="expExamples" class="text-slate-300 leading-snug"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nota sobre significado físico del Número de Mach -->
+        <div class="bg-cyan-950/35 border border-cyan-500/30 rounded-xl p-2.5 text-[11px] text-cyan-100/90 leading-snug">
+          <span class="font-bold text-cyan-300">Significado físico clave:</span>
+          \(M^2 = \dfrac{\rho V^2}{\gamma p} = \dfrac{\text{Fuerzas de Inercia}}{\text{Fuerzas Elásticas}}\).
+          Cuanto mayor es \(M\), menos tiempo tiene el fluido para comprimirse suavemente y «apartarse» antes de la llegada del cuerpo.
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- ==================== TABLA COMPARATIVA INTERACTIVA (CLICK PARA SIMULAR) ==================== -->
+  <section class="glass-panel rounded-2xl p-4 mt-4 border border-slate-800">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div>
+        <h2 class="text-sm md:text-base font-bold text-slate-100">
+          Cuadro Sinóptico Interactivo del Número de Mach
+        </h2>
+        <p class="text-xs text-slate-400">
+          Haz clic en cualquier fila de la tabla para activar inmediatamente ese régimen en la simulación superior.
+        </p>
+      </div>
+      <span class="text-[11px] font-mono text-cyan-300 bg-cyan-950/60 px-2.5 py-1 rounded-lg border border-cyan-500/30">
+        Relación directa: Régimen &harr; Propagación &harr; Cono de Mach &harr; EDP
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-700/80 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-950/60">
+            <th class="py-2.5 px-3">Régimen</th>
+            <th class="py-2.5 px-3">Rango de <span class="normal-case">\(M\)</span></th>
+            <th class="py-2.5 px-3">Propagación de Perturbaciones</th>
+            <th class="py-2.5 px-3">Frente Aguas Arriba (<span class="normal-case">\(V-c\)</span>)</th>
+            <th class="py-2.5 px-3">Geometría / Cono (<span class="normal-case">\(\mu\)</span>)</th>
+            <th class="py-2.5 px-3">Compresibilidad y EDP</th>
+            <th class="py-2.5 px-3 text-right">Probar</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/80">
+          <tr id="row-incomp" onclick="selectRegime('incomp')" class="table-row-clickable cursor-pointer">
+            <td class="py-2.5 px-3 font-bold text-sky-300">Subsónico Incompresible</td>
+            <td class="py-2.5 px-3 font-mono text-slate-200">\(M &lt; 0.3\)</td>
+            <td class="py-2.5 px-3 text-emerald-300 font-semibold">&larr; Aguas arriba (global)</td>
+            <td class="py-2.5 px-3 font-mono text-emerald-300">\(V - c &lt; 0\)</td>
+            <td class="py-2.5 px-3 text-slate-300">Ondas casi concéntricas</td>
+            <td class="py-2.5 px-3 text-slate-300">Despreciable (\(\Delta\rho/\rho &lt; 5\%\)) &bull; Elíptica</td>
+            <td class="py-2.5 px-3 text-right"><span class="px-2 py-0.5 rounded bg-sky-950 text-sky-300 border border-sky-500/40 font-mono">M=0.20</span></td>
+          </tr>
+          <tr id="row-subsonic" onclick="selectRegime('subsonic')" class="table-row-clickable cursor-pointer">
+            <td class="py-2.5 px-3 font-bold text-emerald-300">Subsónico Compresible</td>
+            <td class="py-2.5 px-3 font-mono text-slate-200">\(0.3 \le M &lt; 0.8\)</td>
+            <td class="py-2.5 px-3 text-emerald-300 font-semibold">&larr; Aguas arriba (asimétrica)</td>
+            <td class="py-2.5 px-3 font-mono text-emerald-300">\(V - c &lt; 0\)</td>
+            <td class="py-2.5 px-3 text-slate-300">Comprimidas al frente, sin cono</td>
+            <td class="py-2.5 px-3 text-slate-300">Importante (\(\rho\) variable) &bull; Elíptica</td>
+            <td class="py-2.5 px-3 text-right"><span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 font-mono">M=0.60</span></td>
+          </tr>
+          <tr id="row-transonic" onclick="selectRegime('transonic')" class="table-row-clickable cursor-pointer">
+            <td class="py-2.5 px-3 font-bold text-amber-300">Transónico / Sónico</td>
+            <td class="py-2.5 px-3 font-mono text-slate-200">\(0.8 \le M \le 1.2\) (\(M=1\))</td>
+            <td class="py-2.5 px-3 text-amber-300 font-semibold">&#9646; Frente estacionario en \(M=1\)</td>
+            <td class="py-2.5 px-3 font-mono text-amber-300">\(V - c \approx 0\)</td>
+            <td class="py-2.5 px-3 text-slate-300">Onda plana normal (\(\mu = 90^\circ\))</td>
+            <td class="py-2.5 px-3 text-slate-300">Choques locales &bull; Mixta (Elíp./Hiperb.)</td>
+            <td class="py-2.5 px-3 text-right"><span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40 font-mono">M=1.00</span></td>
+          </tr>
+          <tr id="row-supersonic" onclick="selectRegime('supersonic')" class="table-row-clickable cursor-pointer">
+            <td class="py-2.5 px-3 font-bold text-rose-300">Supersónico</td>
+            <td class="py-2.5 px-3 font-mono text-slate-200">\(1.2 &lt; M &lt; 5.0\)</td>
+            <td class="py-2.5 px-3 text-rose-300 font-semibold">Arrastre aguas abajo &rarr;</td>
+            <td class="py-2.5 px-3 font-mono text-rose-300">\(V - c &gt; 0\)</td>
+            <td class="py-2.5 px-3 text-slate-300">Cono de Mach (\(\sin\mu = 1/M\))</td>
+            <td class="py-2.5 px-3 text-slate-300">Ondas de choque y expansión &bull; Hiperbólica</td>
+            <td class="py-2.5 px-3 text-right"><span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 font-mono">M=2.00</span></td>
+          </tr>
+          <tr id="row-hypersonic" onclick="selectRegime('hypersonic')" class="table-row-clickable cursor-pointer">
+            <td class="py-2.5 px-3 font-bold text-fuchsia-300">Hipersónico</td>
+            <td class="py-2.5 px-3 font-mono text-slate-200">\(M \ge 5.0\)</td>
+            <td class="py-2.5 px-3 text-fuchsia-300 font-semibold">Arrastre extremo aguas abajo &rarr;</td>
+            <td class="py-2.5 px-3 font-mono text-fuchsia-300">\(V - c \gg 0\)</td>
+            <td class="py-2.5 px-3 text-slate-300">Cono muy agudo (\(\mu \le 11.5^\circ\))</td>
+            <td class="py-2.5 px-3 text-slate-300">Calentamiento severo, gas real/plasma &bull; Hiperbólica</td>
+            <td class="py-2.5 px-3 text-right"><span class="px-2 py-0.5 rounded bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-500/40 font-mono">M=6.00</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== SCRIPT DE SIMULACIÓN FÍSICA ==================== -->
+  <script>
+    // ------------------------------------------------------------------
+    // 1. ESTADO DE LA SIMULACIÓN Y PROPIEDADES DEL GAS
+    // ------------------------------------------------------------------
+    const GASES = {
+      air:    { name: 'Aire', gamma: 1.40, R: 287.05 },
+      helium: { name: 'Helio', gamma: 1.66, R: 2077.1 },
+      co2:    { name: 'CO₂', gamma: 1.29, R: 188.92 },
+      steam:  { name: 'Vapor de agua', gamma: 1.33, R: 461.5 }
+    };
+
+    const REGIME_DATA = {
+      rest: {
+        id: 'rest',
+        presetMach: 0.00,
+        title: 'Fluido en Reposo (Línea Base)',
+        rangeText: 'M = 0',
+        badgeText: 'Fluido en Reposo',
+        colorClass: 'text-slate-200',
+        borderClass: 'border-slate-500/40',
+        badgeClasses: 'bg-slate-500/20 text-slate-200 border-slate-400/40',
+        pde: 'EDP Elíptica (Laplace)',
+        pdeClasses: 'bg-slate-900 text-slate-300 border-slate-600',
+        summary: 'Cuando la velocidad del flujo es nula (V = 0), una perturbación de presión se propaga de manera perfectamente simétrica (isotrópica) en todas las direcciones a la velocidad del sonido c.',
+        propagation: 'Propagación perfectamente simétrica aguas arriba y aguas abajo con rapidez idéntica c en 360°. Es el punto de referencia para entender el efecto de arrastre del flujo.',
+        physics: 'No existe compresión aerodinámica por movimiento medio; las ondas son pulsos acústicos infinitesimales sin efecto Doppler.',
+        examples: 'Onda sonora producida por un aplauso o una campana en aire quieto; gota cayendo en un estanque en calma.'
+      },
+      incomp: {
+        id: 'incomp',
+        presetMach: 0.20,
+        title: 'Régimen Subsónico Incompresible',
+        rangeText: '0 < M < 0.3',
+        badgeText: 'Subsónico Incompresible',
+        colorClass: 'text-sky-300',
+        borderClass: 'border-sky-500/40',
+        badgeClasses: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        pde: 'EDP Elíptica',
+        pdeClasses: 'bg-sky-950 text-sky-300 border-sky-500/40',
+        summary: 'El flujo se mueve mucho más lento que el sonido (V < 0.3c). Las ondas de presión viajan mucho más rápido que el fluido y llegan aguas arriba con gran anticipación.',
+        propagation: 'PROPAGACIÓN AGUAS ARRIBA: El borde izquierdo de cada onda remonta la corriente a rapidez (c - V) > 0. El fluido aguas arriba recibe aviso temprano y desvía suavemente sus líneas de corriente.',
+        physics: 'Las variaciones de densidad son menores al 5% (Δρ/ρ < 5%). Puede asumirse flujo incompresible (ρ = constante) y aplicar la ecuación de Bernoulli clásica sin error apreciable.',
+        examples: 'Automóviles, trenes convencionales, drones, aerogeneradores, ventilación industrial y flujo de líquidos en tuberías.'
+      },
+      subsonic: {
+        id: 'subsonic',
+        presetMach: 0.60,
+        title: 'Régimen Subsónico Compresible',
+        rangeText: '0.3 ≤ M < 0.8',
+        badgeText: 'Subsónico Compresible',
+        colorClass: 'text-emerald-300',
+        borderClass: 'border-emerald-500/40',
+        badgeClasses: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        pde: 'EDP Elíptica',
+        pdeClasses: 'bg-emerald-950 text-emerald-300 border-emerald-500/40',
+        summary: 'La velocidad del flujo es una fracción importante de c, pero aún menor que la del sonido. Las ondas se comprimen notablemente hacia adelante (efecto Doppler) y se estiran hacia atrás.',
+        propagation: 'PROPAGACIÓN AGUAS ARRIBA: Aunque el flujo dificulta el avance de la señal hacia la izquierda, aún se cumple c > V, por lo que el frente aguas arriba sigue progresando contra la corriente (u₋ = V - c < 0). Todo el espacio recibe información.',
+        physics: 'La compresibilidad ya NO es despreciable (Δρ/ρ ≥ 5%). La presión, densidad y temperatura cambian significativamente y se requieren relaciones de flujo compresible (isentrópico).',
+        examples: 'Aviones comerciales en ascenso o crucero bajo, aviones turbohélice, compresores axiales y flujo de gas natural a alta velocidad.'
+      },
+      transonic: {
+        id: 'transonic',
+        presetMach: 1.00,
+        title: 'Régimen Transónico y Condición Sónica',
+        rangeText: '0.8 ≤ M ≤ 1.2',
+        badgeText: 'Transónico / Sónico',
+        colorClass: 'text-amber-300',
+        borderClass: 'border-amber-500/50',
+        badgeClasses: 'bg-amber-500/20 text-amber-300 border-amber-500/50',
+        pde: 'EDP Mixta / Parabólica (M=1)',
+        pdeClasses: 'bg-amber-950 text-amber-300 border-amber-500/40',
+        summary: 'Alrededor de M = 1, la velocidad del flujo iguala la velocidad del sonido (V = c). Las ondas emitidas hacia aguas arriba ya no pueden adelantarse y se superponen unas sobre otras formando un frente intenso.',
+        propagation: 'FRENTE ESTACIONARIO (en M = 1): Como u₋ = V - c = 0, el borde aguas arriba de todas las perturbaciones queda estacionario sobre el plano x = x₀ (μ = 90°). La acumulación de energía forma la "barrera del sonido" (onda de choque normal).',
+        physics: 'Entre M = 0.8 y 1.2 coexisten zonas subsónicas y bolsas supersónicas sobre cuerpos reales. Aparecen ondas de choque locales y un incremento brusco del coeficiente de arrastre (divergencia de arrastre).',
+        examples: 'Aviones de pasajeros en crucero alto (M ≈ 0.82–0.86), ruptura de la barrera del sonido (M = 1.0) y gargantas de toberas convergentes-divergentes.'
+      },
+      supersonic: {
+        id: 'supersonic',
+        presetMach: 2.00,
+        title: 'Régimen Supersónico',
+        rangeText: '1.2 < M < 5.0',
+        badgeText: 'Supersónico',
+        colorClass: 'text-rose-300',
+        borderClass: 'border-rose-500/50',
+        badgeClasses: 'bg-rose-500/20 text-rose-300 border-rose-500/50',
+        pde: 'EDP Hiperbólica',
+        pdeClasses: 'bg-rose-950 text-rose-300 border-rose-500/40',
+        summary: 'El flujo supera la velocidad del sonido (V > c). Ninguna perturbación acústica logra viajar aguas arriba; todas las ondas quedan envueltas por una superficie cónica tangente llamada Cono de Mach.',
+        propagation: 'ARRASTRE AGUAS ABAJO: Tanto u₋ = V - c > 0 como u₊ = V + c > 0 apuntan aguas abajo. El dominio se divide estrictamente en una ZONA DE SILENCIO (aguas arriba, sin aviso previo) y una ZONA DE ACCIÓN dentro del Cono de Mach (sin μ = 1/M).',
+        physics: 'El cambio de dirección del fluido ocurre de forma abrupta a través de ondas de choque oblicuas (compresión discontinua) y abanicos de expansión de Prandtl-Meyer. Las ecuaciones cambian a carácter hiperbólico.',
+        examples: 'Aviones caza supersónicos (F-22, Eurofighter, M ≈ 1.5–2.2), el histórico Concorde (M = 2.02), proyectiles balísticos y toberas de cohetes.'
+      },
+      hypersonic: {
+        id: 'hypersonic',
+        presetMach: 6.00,
+        title: 'Régimen Hipersónico',
+        rangeText: 'M ≥ 5.0',
+        badgeText: 'Hipersónico',
+        colorClass: 'text-fuchsia-300',
+        borderClass: 'border-fuchsia-500/50',
+        badgeClasses: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/50',
+        pde: 'EDP Hiperbólica Extrema',
+        pdeClasses: 'bg-fuchsia-950 text-fuchsia-300 border-fuchsia-500/40',
+        summary: 'A velocidades cinco o más veces mayores que el sonido (V ≥ 5c), el arrastre aguas abajo es extremo y el Cono de Mach se estrecha dramáticamente (μ ≤ 11.5°), pegándose al eje del cuerpo.',
+        propagation: 'ARRASTRE EXTREMO AGUAS ABAJO: V - c ≈ V. Las perturbaciones se concentran en una capa de choque extraordinariamente delgada detrás de la fuente, dejando casi todo el dominio en Zona de Silencio.',
+        physics: 'La energía cinética convertida en térmica en la capa de choque eleva la temperatura a miles de kelvin (ver T₀/T). El aire deja de comportarse como gas calóricamente perfecto: ocurren vibración molecular, disociación química e ionización (plasma).',
+        examples: 'Cápsulas espaciales en reentrada atmosférica (M = 15–25), transbordadores, misiles hipersónicos y vehículos experimentales como el NASA X-43A (M ≈ 9.6).'
+      }
+    };
+
+    let mach = 0.60;
+    let gasKey = 'air';
+    let tempK = 293;
+    let refFrame = 'tunnel'; // 'tunnel' | 'moving'
+    let subView = '1d';      // '1d' | 'xt'
+    let isPlaying = true;
+    let simSpeed = 1.0;
+
+    // Estado dinámico de ondas y partículas
+    let waves = []; // { emitTime, xEmit, yEmit, radius, age, highlighted }
+    let particles = [];
+    let simTime = 0;
+    let emitAccumulator = 0;
+    let sourceXNorm = 0.78; // usado en modo 'moving'
+    let pulseCounter = 0;
+
+    // Para la animación 1D auxiliar
+    let auxPulseAge = 0;
+
+    // Canvases
+    const mainCanvas = document.getElementById('machCanvas');
+    const mainCtx = mainCanvas.getContext('2d');
+    const auxCanvas = document.getElementById('auxCanvas');
+    const auxCtx = auxCanvas.getContext('2d');
+
+    // Escala visual de velocidad del sonido en píxeles/segundo (adaptada al Mach para mantener claridad)
+    function getVisualSoundSpeedPx(width) {
+      // Para M muy altos, reducimos ligeramente c_px para que el cono y las ondas se aprecien dentro del canvas
+      const base = Math.min(width * 0.145, 118);
+      if (mach <= 1.6) return base;
+      if (mach <= 3.5) return base * (1.6 / Math.pow(mach, 0.52));
+      return base * (1.85 / Math.pow(mach, 0.65));
+    }
+
+    function getEmitInterval() {
+      // Emisión más frecuente a Mach bajo/medio, ajustada para ondas limpias y legibles
+      if (mach < 1.2) return 0.52;
+      if (mach < 3.0) return 0.42;
+      return 0.34;
+    }
+
+    function getSpeedOfSound() {
+      const g = GASES[gasKey];
+      return Math.sqrt(g.gamma * g.R * tempK);
+    }
+
+    function getRegimeIdFromMach(m) {
+      if (m < 0.005) return 'rest';
+      if (m < 0.30) return 'incomp';
+      if (m < 0.80) return 'subsonic';
+      if (m <= 1.20) return 'transonic';
+      if (m < 5.00) return 'supersonic';
+      return 'hypersonic';
+    }
+
+    function getPropagationModeFromMach(m) {
+      if (Math.abs(m - 1.0) <= 0.025) return 'stationary';
+      return m < 1.0 ? 'upstream' : 'downstream';
+    }
+
+    // ------------------------------------------------------------------
+    // 2. INICIALIZACIÓN Y REDIMENSIONAMIENTO DE CANVASES
+    // ------------------------------------------------------------------
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const rectMain = mainCanvas.parentElement.getBoundingClientRect();
+      mainCanvas.width = Math.max(300, Math.floor(rectMain.width * dpr));
+      mainCanvas.height = Math.max(300, Math.floor(rectMain.height * dpr));
+      mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const rectAux = auxCanvas.parentElement.getBoundingClientRect();
+      auxCanvas.width = Math.max(240, Math.floor(rectAux.width * dpr));
+      auxCanvas.height = Math.max(160, Math.floor(rectAux.height * dpr));
+      auxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (particles.length === 0) {
+        initParticles(rectMain.width, rectMain.height);
+      }
+    }
+
+    function initParticles(w, h) {
+      particles = [];
+      const count = 95;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          size: 1.1 + Math.random() * 1.5,
+          alpha: 0.22 + Math.random() * 0.45
+        });
+      }
+    }
+
+    function getSourcePosition(w, h) {
+      const cy = h * 0.50;
+      if (refFrame === 'tunnel') {
+        // Colocamos la fuente más a la izquierda cuando M >= 1 para mostrar bien el cono de Mach aguas abajo
+        let xFrac = 0.50;
+        if (mach < 0.01) xFrac = 0.50;
+        else if (mach < 0.85) xFrac = 0.46;
+        else if (mach <= 1.05) xFrac = 0.36;
+        else xFrac = 0.18;
+        return { x: w * xFrac, y: cy };
+      } else {
+        return { x: w * sourceXNorm, y: cy };
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 3. INTERACCIÓN DEL USUARIO (SELECTORES, SLIDERS, MODOS)
+    // ------------------------------------------------------------------
+    function setMach(val, resetWaves = false) {
+      mach = Math.max(0, Math.min(8, Math.round(val * 100) / 100));
+      document.getElementById('machSlider').value = mach.toFixed(2);
+      if (resetWaves) {
+        clearWaves();
+        seedInitialWaves();
+      }
+      auxPulseAge = 0;
+      updateUI();
+    }
+
+    function onMachSliderInput(val) {
+      const prevMode = getPropagationModeFromMach(mach);
+      mach = parseFloat(val);
+      const newMode = getPropagationModeFromMach(mach);
+      if (prevMode !== newMode) {
+        // Mantenemos limpieza visual al cruzar la barrera sónica
+        auxPulseAge = 0;
+      }
+      updateUI();
+    }
+
+    function selectRegime(regimeId) {
+      const info = REGIME_DATA[regimeId];
+      if (!info) return;
+      setMach(info.presetMach, true);
+    }
+
+    function selectPropagation(mode) {
+      if (mode === 'upstream') {
+        setMach(0.55, true);
+      } else if (mode === 'stationary') {
+        setMach(1.00, true);
+      } else if (mode === 'downstream') {
+        setMach(2.20, true);
+      }
+    }
+
+    function setReferenceFrame(frame) {
+      refFrame = frame;
+      const btnT = document.getElementById('frameTunnelBtn');
+      const btnM = document.getElementById('frameMovingBtn');
+      if (frame === 'tunnel') {
+        btnT.className = 'px-2.5 py-1 rounded-md font-semibold bg-cyan-600/30 text-cyan-200 border border-cyan-500/50 transition';
+        btnM.className = 'px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 transition';
+      } else {
+        btnM.className = 'px-2.5 py-1 rounded-md font-semibold bg-fuchsia-600/30 text-fuchsia-200 border border-fuchsia-500/50 transition';
+        btnT.className = 'px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 transition';
+        sourceXNorm = 0.84;
+      }
+      clearWaves();
+      seedInitialWaves();
+    }
+
+    function setSubView(view) {
+      subView = view;
+      const b1 = document.getElementById('subTab1D');
+      const b2 = document.getElementById('subTabXT');
+      if (view === '1d') {
+        b1.className = 'px-2.5 py-1 rounded-md font-semibold bg-cyan-600/30 text-cyan-200 border border-cyan-500/40';
+        b2.className = 'px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200';
+      } else {
+        b2.className = 'px-2.5 py-1 rounded-md font-semibold bg-cyan-600/30 text-cyan-200 border border-cyan-500/40';
+        b1.className = 'px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200';
+      }
+      updateAuxCaption();
+    }
+
+    function togglePlay() {
+      isPlaying = !isPlaying;
+      document.getElementById('playPauseIcon').innerHTML = isPlaying ? '&#10074;&#10074;' : '&#9654;';
+      document.getElementById('playPauseText').textContent = isPlaying ? 'Pausar' : 'Reanudar';
+    }
+
+    function emitSinglePulse() {
+      const rect = mainCanvas.parentElement.getBoundingClientRect();
+      const src = getSourcePosition(rect.width, rect.height);
+      pulseCounter++;
+      waves.push({
+        x: src.x,
+        y: src.y,
+        r: 2,
+        age: 0,
+        highlighted: true,
+        id: pulseCounter
+      });
+      auxPulseAge = 0;
+    }
+
+    function clearWaves() {
+      waves = [];
+      emitAccumulator = 0;
+      auxPulseAge = 0;
+    }
+
+    function seedInitialWaves() {
+      const rect = mainCanvas.parentElement.getBoundingClientRect();
+      const w = rect.width || 800;
+      const h = rect.height || 450;
+      const cPx = getVisualSoundSpeedPx(w);
+      const vPx = mach * cPx;
+      const dt = getEmitInterval();
+      const src = getSourcePosition(w, h);
+
+      waves = [];
+      const initialCount = 6;
+      for (let i = initialCount; i >= 1; i--) {
+        const age = i * dt;
+        const r = cPx * age;
+        let cx = src.x;
+        if (refFrame === 'tunnel') {
+          cx = src.x + vPx * age;
+        } else {
+          cx = src.x + vPx * age;
+        }
+        if (cx - r < w + 180) {
+          waves.push({
+            x: cx,
+            y: src.y,
+            r: r,
+            age: age,
+            highlighted: i === 4,
+            id: ++pulseCounter
+          });
+        }
+      }
+    }
+
+    function onGasChange() {
+      gasKey = document.getElementById('gasSelect').value;
+      updateUI();
+    }
+
+    function onTempChange(val) {
+      tempK = parseFloat(val);
+      const tempC = Math.round(tempK - 273.15);
+      document.getElementById('tempLabel').innerHTML = `${tempK} K (${tempC} &deg;C)`;
+      updateUI();
+    }
+
+    // ------------------------------------------------------------------
+    // 4. ACTUALIZACIÓN DE INTERFAZ Y TELEMETRÍA FÍSICA
+    // ------------------------------------------------------------------
+    function updateUI() {
+      const c = getSpeedOfSound();
+      const V = mach * c;
+      const gamma = GASES[gasKey].gamma;
+      const regimeId = getRegimeIdFromMach(mach);
+      const info = REGIME_DATA[regimeId];
+      const propMode = getPropagationModeFromMach(mach);
+
+      // HUD & Slider
+      document.getElementById('hudMach').textContent = mach.toFixed(2);
+      document.getElementById('machSliderValue').textContent = `M = ${mach.toFixed(2)}`;
+
+      // Color del HUD según régimen
+      const hudMachEl = document.getElementById('hudMach');
+      hudMachEl.className = `text-2xl md:text-3xl font-extrabold font-mono leading-none my-0.5 ${info.colorClass}`;
+
+      // Ángulo de Mach
+      const hudAngle = document.getElementById('hudAngle');
+      const valMu = document.getElementById('valMu');
+      const valSinMu = document.getElementById('valSinMu');
+      if (mach < 0.995) {
+        hudAngle.textContent = 'Sin cono (ondas al frente)';
+        valMu.textContent = 'No existe';
+        valSinMu.textContent = 'M < 1 (sin envolvente)';
+      } else if (mach <= 1.005) {
+        hudAngle.textContent = 'μ = 90.0° (Onda Normal)';
+        valMu.textContent = '90.0°';
+        valSinMu.textContent = 'sin(μ) = 1.000';
+      } else {
+        const muDeg = (Math.asin(1 / mach) * 180) / Math.PI;
+        hudAngle.textContent = `Cono: μ = ${muDeg.toFixed(1)}°`;
+        valMu.textContent = `${muDeg.toFixed(2)}°`;
+        valSinMu.textContent = `sin(μ) = ${(1 / mach).toFixed(3)}`;
+      }
+
+      // Badges del canvas
+      const badgeReg = document.getElementById('badgeRegime');
+      badgeReg.textContent = info.badgeText;
+      badgeReg.className = `px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider border ${info.badgeClasses}`;
+
+      const badgeProp = document.getElementById('badgePropagation');
+      if (propMode === 'upstream') {
+        badgeProp.innerHTML = '&larr; Propagación Aguas Arriba (c &gt; V)';
+        badgeProp.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-950/90 text-emerald-300 border border-emerald-500/40';
+      } else if (propMode === 'stationary') {
+        badgeProp.innerHTML = '&#9646; Frente Estacionario / Barrera Sónica (V = c)';
+        badgeProp.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-950/90 text-amber-300 border border-amber-500/50';
+      } else {
+        badgeProp.innerHTML = 'Arrastre Aguas Abajo &rarr; (V &gt; c)';
+        badgeProp.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-950/90 text-rose-300 border border-rose-500/50';
+      }
+
+      // Resaltar botones de propagación
+      document.getElementById('btnPropUpstream').classList.toggle('active-prop-up', propMode === 'upstream');
+      document.getElementById('btnPropStationary').classList.toggle('active-prop-stat', propMode === 'stationary');
+      document.getElementById('btnPropDownstream').classList.toggle('active-prop-down', propMode === 'downstream');
+
+      // Resaltar botones de régimen
+      Object.keys(REGIME_DATA).forEach(k => {
+        const el = document.getElementById(`regBtn-${k}`);
+        if (el) el.classList.toggle('active-regime', k === regimeId);
+        const row = document.getElementById(`row-${k}`);
+        if (row) row.classList.toggle('table-row-active', k === regimeId);
+      });
+
+      // Telemetría numérica
+      document.getElementById('valVms').textContent = `${V.toFixed(1)} m/s`;
+      document.getElementById('valVkmh').textContent = `${Math.round(V * 3.6).toLocaleString('es-ES')} km/h`;
+      document.getElementById('valCms').textContent = `${c.toFixed(1)} m/s`;
+      document.getElementById('valCkmh').textContent = `${Math.round(c * 3.6).toLocaleString('es-ES')} km/h`;
+
+      const uMinus = V - c;
+      const uPlus = V + c;
+      const valUminusEl = document.getElementById('valUminus');
+      const valUminusDesc = document.getElementById('valUminusDesc');
+      valUminusEl.textContent = `${uMinus >= 0 ? '+' : ''}${uMinus.toFixed(1)} m/s`;
+
+      if (propMode === 'upstream') {
+        valUminusEl.className = 'text-base font-bold font-mono text-emerald-400';
+        valUminusDesc.textContent = 'Remonta la corriente (izquierda)';
+        valUminusDesc.className = 'text-[10px] text-emerald-300/90';
+      } else if (propMode === 'stationary') {
+        valUminusEl.className = 'text-base font-bold font-mono text-amber-300';
+        valUminusDesc.textContent = 'Estacionario en la fuente (0)';
+        valUminusDesc.className = 'text-[10px] text-amber-300/90';
+      } else {
+        valUminusEl.className = 'text-base font-bold font-mono text-rose-400';
+        valUminusDesc.textContent = 'Arrastrado aguas abajo (derecha)';
+        valUminusDesc.className = 'text-[10px] text-rose-300/90';
+      }
+
+      document.getElementById('valUplus').textContent = `+${uPlus.toFixed(1)} m/s`;
+
+      // Razón inercia / elástica y compresibilidad
+      const m2 = mach * mach;
+      document.getElementById('valM2').textContent = m2.toFixed(2);
+      const compStatus = document.getElementById('valCompStatus');
+      if (mach < 0.3) {
+        compStatus.textContent = 'Incompresible (Δρ/ρ < 5%)';
+        compStatus.className = 'text-[10px] text-sky-300';
+      } else if (mach < 5.0) {
+        compStatus.textContent = 'Flujo compresible';
+        compStatus.className = 'text-[10px] text-amber-300';
+      } else {
+        compStatus.textContent = 'Compresibilidad extrema / Plasma';
+        compStatus.className = 'text-[10px] text-fuchsia-300';
+      }
+
+      // Relaciones isentrópicas de estancamiento
+      const tRatio = 1 + 0.5 * (gamma - 1) * m2;
+      const pRatio = Math.pow(tRatio, gamma / (gamma - 1));
+      const rhoRatio = Math.pow(tRatio, 1 / (gamma - 1));
+      document.getElementById('valT0T').textContent = tRatio < 100 ? tRatio.toFixed(3) : tRatio.toFixed(1);
+      document.getElementById('valP0P').textContent = pRatio < 1000 ? pRatio.toFixed(2) : pRatio.toExponential(2);
+      document.getElementById('valRho0Rho').textContent = rhoRatio < 1000 ? rhoRatio.toFixed(2) : rhoRatio.toExponential(2);
+
+      const deltaRhoPct = (rhoRatio - 1) * 100;
+      const compressNote = document.getElementById('compressNote');
+      if (mach < 0.3) {
+        compressNote.textContent = `A M = ${mach.toFixed(2)}, el cambio de densidad por estancamiento es solo ${deltaRhoPct.toFixed(1)}% (< 5%), por lo que se modela como incompresible.`;
+      } else if (mach < 5.0) {
+        compressNote.textContent = `A M = ${mach.toFixed(2)}, el estancamiento incrementa la densidad en +${deltaRhoPct.toFixed(1)}% y la temperatura en un factor ${tRatio.toFixed(2)}× (efectos compresibles esenciales).`;
+      } else {
+        compressNote.textContent = `A M = ${mach.toFixed(2)}, T₀/T = ${tRatio.toFixed(1)}× (${Math.round(tempK * tRatio)} K ideales): la energía térmica disocia e ioniza el aire (efectos de gas real).`;
+      }
+
+      // Badge EDP
+      const pdeBadge = document.getElementById('pdeBadge');
+      pdeBadge.textContent = info.pde;
+      pdeBadge.className = `text-[10px] font-mono px-2 py-0.5 rounded border ${info.pdeClasses}`;
+
+      // Tarjeta de explicación
+      const expCard = document.getElementById('explanationCard');
+      expCard.className = `glass-panel rounded-2xl p-4 border ${info.borderClass} flex-1 flex flex-col justify-between gap-3`;
+      const expTitle = document.getElementById('expTitle');
+      expTitle.textContent = info.title;
+      expTitle.className = `text-base font-extrabold ${info.colorClass}`;
+      document.getElementById('expRange').textContent = info.rangeText;
+      document.getElementById('expSummary').textContent = info.summary;
+      document.getElementById('expPropagation').textContent = info.propagation;
+      document.getElementById('expPhysics').textContent = info.physics;
+      document.getElementById('expExamples').textContent = info.examples;
+
+      updateAuxCaption();
+    }
+
+    function updateAuxCaption() {
+      const cap = document.getElementById('auxCaption');
+      const propMode = getPropagationModeFromMach(mach);
+      if (subView === '1d') {
+        if (propMode === 'upstream') {
+          cap.innerHTML = `<strong class="text-emerald-300">Propagación Aguas Arriba (M &lt; 1):</strong> El pulso izquierdo viaja con velocidad negativa <code>u₋ = V - c &lt; 0</code>, logrando remontar el flujo y advertir al fluido que aún no ha llegado a la fuente.`;
+        } else if (propMode === 'stationary') {
+          cap.innerHTML = `<strong class="text-amber-300">Frente Estacionario (M = 1):</strong> La velocidad del flujo empata exactamente a la del sonido (<code>u₋ = V - c = 0</code>). El pulso izquierdo queda inmóvil en <code>x = 0</code> acumulando presión (onda sónica estacionaria).`;
+        } else {
+          cap.innerHTML = `<strong class="text-rose-300">Arrastre Aguas Abajo (M &gt; 1):</strong> Aunque la onda intenta viajar hacia la izquierda a velocidad <code>c</code>, el flujo la supera (<code>V &gt; c</code>) y la arrastra hacia la derecha con <code>u₋ = V - c &gt; 0</code>. Nada alcanza la región <code>x &lt; 0</code>.`;
+        }
+      } else {
+        if (propMode === 'upstream') {
+          cap.innerHTML = `<strong class="text-emerald-300">Diagrama Espacio-Tiempo (M &lt; 1):</strong> La línea característica <code>x = (V - c)t</code> se inclina hacia el semiplano izquierdo (<code>x &lt; 0</code>), demostrando que las señales alcanzan la región aguas arriba.`;
+        } else if (propMode === 'stationary') {
+          cap.innerHTML = `<strong class="text-amber-300">Diagrama Espacio-Tiempo (M = 1):</strong> La característica <code>x = (V - c)t</code> es una recta vertical <code>x = 0</code>: el frente de ondas permanece estacionario sin penetrar jamás en <code>x &lt; 0</code>.`;
+        } else {
+          cap.innerHTML = `<strong class="text-rose-300">Diagrama Espacio-Tiempo (M &gt; 1):</strong> Ambas características <code>(V - c)t</code> y <code>(V + c)t</code> caen por completo en el cuadrante derecho (<code>x &gt; 0</code>). Todo el semiplano <code>x &lt; 0</code> es <strong>Zona de Silencio</strong>.`;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 5. RENDERIZADO DEL CANVAS PRINCIPAL 2D
+    // ------------------------------------------------------------------
+    function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2.2, headLen = 9) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 2) return;
+      const angle = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMainCanvas(dt) {
+      const rect = mainCanvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      const ctx = mainCtx;
+
+      const cPx = getVisualSoundSpeedPx(w);
+      const vPx = mach * cPx;
+      const propMode = getPropagationModeFromMach(mach);
+
+      // 1. Fondo y cuadrícula sutil tipo laboratorio aerodinámico
+      ctx.clearRect(0, 0, w, h);
+      const bgGrad = ctx.createRadialGradient(w * 0.45, h * 0.5, 20, w * 0.5, h * 0.5, w * 0.72);
+      bgGrad.addColorStop(0, '#0a1426');
+      bgGrad.addColorStop(1, '#040812');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Cuadrícula
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.065)';
+      ctx.lineWidth = 1;
+      const gridStep = 40;
+      ctx.beginPath();
+      for (let gx = 0; gx < w; gx += gridStep) {
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+      }
+      for (let gy = 0; gy < h; gy += gridStep) {
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+      }
+      ctx.stroke();
+
+      // Eje horizontal central
+      const cy = h * 0.5;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, cy);
+      ctx.lineTo(w, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Actualizar posición de fuente en modo 'moving'
+      if (refFrame === 'moving' && isPlaying) {
+        if (mach > 0.005) {
+          sourceXNorm -= (vPx * dt) / w;
+          if (sourceXNorm < 0.08) {
+            sourceXNorm = 0.88;
+            waves = [];
+          }
+        } else {
+          sourceXNorm = 0.50;
+        }
+      }
+
+      const src = getSourcePosition(w, h);
+
+      // 2. Actualizar partículas trazadoras del fluido
+      const showParticles = document.getElementById('chkParticles').checked;
+      if (showParticles) {
+        ctx.fillStyle = 'rgba(125, 211, 252, 0.45)';
+        for (let p of particles) {
+          if (isPlaying && refFrame === 'tunnel') {
+            p.x += vPx * dt;
+            if (p.x > w + 10) {
+              p.x = -10;
+              p.y = Math.random() * h;
+            }
+          }
+          ctx.globalAlpha = p.alpha;
+          if (refFrame === 'tunnel' && mach > 0.15) {
+            const streak = Math.min(28, 3 + mach * 5.2);
+            ctx.strokeStyle = mach >= 5 ? 'rgba(232, 121, 249, 0.45)' : 'rgba(56, 189, 248, 0.35)';
+            ctx.lineWidth = p.size * 0.85;
+            ctx.beginPath();
+            ctx.moveTo(p.x - streak, p.y);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 3. Zonas de Silencio y Acción (Cono de Mach) si está activado
+      const showZones = document.getElementById('chkZones').checked;
+      if (showZones) {
+        if (mach > 1.005) {
+          const mu = Math.asin(1 / mach);
+          const tanMu = Math.tan(mu);
+          const coneLen = w * 1.3;
+          const dy = coneLen * tanMu;
+
+          // Sombreado interno del Cono de Mach (Zona de Acción)
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(src.x + coneLen, src.y - dy);
+          ctx.lineTo(src.x + coneLen, src.y + dy);
+          ctx.closePath();
+
+          const coneGrad = ctx.createLinearGradient(src.x, src.y, src.x + w * 0.7, src.y);
+          if (mach >= 5.0) {
+            coneGrad.addColorStop(0, 'rgba(217, 70, 239, 0.24)');
+            coneGrad.addColorStop(0.5, 'rgba(244, 63, 94, 0.12)');
+            coneGrad.addColorStop(1, 'rgba(244, 63, 94, 0.03)');
+          } else {
+            coneGrad.addColorStop(0, 'rgba(244, 63, 94, 0.20)');
+            coneGrad.addColorStop(0.6, 'rgba(244, 63, 94, 0.08)');
+            coneGrad.addColorStop(1, 'rgba(244, 63, 94, 0.02)');
+          }
+          ctx.fillStyle = coneGrad;
+          ctx.fill();
+
+          // Resplandor térmico en régimen hipersónico
+          if (mach >= 5.0) {
+            const plasmaGrad = ctx.createRadialGradient(src.x + 12, src.y, 2, src.x + 22, src.y, 55);
+            plasmaGrad.addColorStop(0, 'rgba(255, 237, 213, 0.65)');
+            plasmaGrad.addColorStop(0.35, 'rgba(232, 121, 249, 0.35)');
+            plasmaGrad.addColorStop(1, 'rgba(232, 121, 249, 0)');
+            ctx.fillStyle = plasmaGrad;
+            ctx.beginPath();
+            ctx.arc(src.x + 12, src.y, 55, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Líneas envolventes del Cono de Mach
+          ctx.strokeStyle = mach >= 5.0 ? '#e879f9' : '#fb7185';
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = mach >= 5.0 ? '#d946ef' : '#f43f5e';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(src.x + coneLen, src.y - dy);
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(src.x + coneLen, src.y + dy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Arco y etiqueta del ángulo de Mach μ
+          const arcR = Math.min(82, Math.max(46, w * 0.09));
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(src.x, src.y, arcR, -mu, 0);
+          ctx.stroke();
+
+          const muDeg = (mu * 180) / Math.PI;
+          const labelAngle = -mu * 0.5;
+          const lx = src.x + (arcR + 14) * Math.cos(labelAngle);
+          const ly = src.y + (arcR + 14) * Math.sin(labelAngle);
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 12px "JetBrains Mono", monospace';
+          ctx.fillText(`μ = ${muDeg.toFixed(1)}°`, lx, ly + 4);
+
+          // Etiquetas de Zona de Silencio vs Zona de Acción
+          ctx.font = 'bold 11px "Inter", sans-serif';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+          ctx.fillText('ZONA DE SILENCIO', 18, 28);
+          ctx.font = '10px "Inter", sans-serif';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+          ctx.fillText('(Sin perturbaciones aguas arriba)', 18, 43);
+
+          ctx.font = 'bold 11px "Inter", sans-serif';
+          ctx.fillStyle = mach >= 5.0 ? 'rgba(240, 171, 252, 0.95)' : 'rgba(253, 164, 175, 0.95)';
+          const actionX = Math.max(src.x + 95, Math.min(w - 235, src.x + w * 0.30));
+          const actionY = mach >= 5.0 ? src.y + 46 : Math.min(h - 96, src.y + Math.max(54, Math.min(dy * 0.35, 92)));
+          ctx.fillText('ZONA DE ACCIÓN (Cono de Mach)', actionX, actionY);
+          ctx.restore();
+
+        } else if (Math.abs(mach - 1.0) <= 0.025) {
+          // Barrera Sónica Estacionaria (M = 1)
+          ctx.save();
+          // Sombreado a la derecha
+          const rightGrad = ctx.createLinearGradient(src.x, 0, src.x + 120, 0);
+          rightGrad.addColorStop(0, 'rgba(245, 158, 11, 0.25)');
+          rightGrad.addColorStop(1, 'rgba(245, 158, 11, 0.02)');
+          ctx.fillStyle = rightGrad;
+          ctx.fillRect(src.x, 0, w - src.x, h);
+
+          // Línea vertical brillante de acumulación de ondas
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3.2;
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 16;
+          ctx.beginPath();
+          ctx.moveTo(src.x, 12);
+          ctx.lineTo(src.x, h - 12);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+
+          // Etiquetas compactas en dos líneas (siempre separadas del HUD superior derecho)
+          ctx.font = 'bold 11px "Inter", sans-serif';
+          ctx.fillStyle = '#fcd34d';
+          ctx.fillText('FRENTE SÓNICO ESTACIONARIO', src.x + 12, 26);
+          ctx.font = '10px "Inter", sans-serif';
+          ctx.fillStyle = 'rgba(253, 230, 138, 0.88)';
+          ctx.fillText('μ = 90° • V - c = 0 (Coalescencia)', src.x + 12, 42);
+
+          ctx.font = 'bold 11px "Inter", sans-serif';
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+          ctx.fillText('AGUAS ARRIBA (Sin penetración)', 16, 26);
+          ctx.restore();
+
+        } else {
+          // Régimen Subsónico (M < 1): Todo el dominio recibe la señal
+          ctx.save();
+          ctx.font = 'bold 11px "Inter", sans-serif';
+          ctx.fillStyle = 'rgba(52, 211, 153, 0.9)';
+          ctx.fillText('PROPAGACIÓN AGUAS ARRIBA (Zona de influencia global)', 18, 28);
+          ctx.font = '10px "Inter", sans-serif';
+          ctx.fillStyle = 'rgba(167, 243, 208, 0.72)';
+          ctx.fillText('El sonido supera al flujo (c > V): el fluido recibe aviso previo', 18, 43);
+          ctx.restore();
+        }
+      }
+
+      // 4. Actualizar y emitir ondas acústicas
+      const continuous = document.getElementById('chkContinuous').checked;
+      if (isPlaying) {
+        simTime += dt;
+        if (continuous) {
+          emitAccumulator += dt;
+          const interval = getEmitInterval();
+          if (emitAccumulator >= interval) {
+            emitAccumulator -= interval;
+            pulseCounter++;
+            waves.push({
+              x: src.x,
+              y: src.y,
+              r: 1.5,
+              age: 0,
+              highlighted: pulseCounter % 4 === 0,
+              id: pulseCounter
+            });
+          }
+        }
+
+        for (let i = waves.length - 1; i >= 0; i--) {
+          const wv = waves[i];
+          wv.age += dt;
+          wv.r += cPx * dt;
+          if (refFrame === 'tunnel') {
+            wv.x += vPx * dt;
+          }
+          // Eliminar ondas que ya salieron completamente del área visible
+          if (wv.x - wv.r > w + 260 || wv.r > Math.max(w, h) * 1.35) {
+            waves.splice(i, 1);
+          }
+        }
+      }
+
+      // 5. Dibujar ondas acústicas (frentes de presión circulares)
+      let geomWave = null;
+      for (let i = 0; i < waves.length; i++) {
+        const wv = waves[i];
+        const fade = Math.max(0.08, 1 - wv.r / (Math.max(w, h) * 0.95));
+
+        let strokeCol;
+        if (propMode === 'upstream') {
+          strokeCol = wv.highlighted ? `rgba(52, 211, 153, ${Math.min(1, fade + 0.25)})` : `rgba(56, 189, 248, ${fade * 0.85})`;
+        } else if (propMode === 'stationary') {
+          strokeCol = wv.highlighted ? `rgba(251, 191, 36, ${Math.min(1, fade + 0.25)})` : `rgba(245, 158, 11, ${fade * 0.85})`;
+        } else {
+          strokeCol = mach >= 5.0
+            ? (wv.highlighted ? `rgba(240, 171, 252, ${Math.min(1, fade + 0.25)})` : `rgba(217, 70, 239, ${fade * 0.82})`)
+            : (wv.highlighted ? `rgba(253, 164, 175, ${Math.min(1, fade + 0.25)})` : `rgba(244, 63, 94, ${fade * 0.82})`);
+        }
+
+        ctx.save();
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = wv.highlighted ? 2.4 : 1.5;
+        ctx.beginPath();
+        ctx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Pequeño punto en el centro convectado de la onda destacada
+        if (wv.highlighted) {
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.7)';
+          ctx.beginPath();
+          ctx.arc(wv.x, wv.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Elegir una onda con buen radio para dibujar el triángulo geométrico sin(μ) = ct / Vt
+        if (wv.r > 48 && wv.r < h * 0.42 && wv.x > src.x + 65 && wv.x < w - 55) {
+          if (!geomWave || wv.r > geomWave.r) {
+            geomWave = wv;
+          }
+        }
+      }
+
+      // 6. Superposición del Triángulo de Mach: demuestra sin(μ) = (c·t)/(V·t) = 1/M
+      const showGeom = document.getElementById('chkGeometry').checked;
+      if (showGeom && mach > 1.03 && geomWave) {
+        const dx = geomWave.x - src.x; // V * t
+        const R = geomWave.r;          // c * t
+        if (dx > R + 4) {
+          const mu = Math.asin(R / dx);
+          // Punto de tangencia en la rama superior del cono
+          const tx = geomWave.x - R * Math.sin(mu);
+          const ty = geomWave.y - R * Math.cos(mu);
+
+          ctx.save();
+          // Relleno sutil del triángulo rectángulo
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.11)';
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(tx, ty);
+          ctx.lineTo(geomWave.x, geomWave.y);
+          ctx.closePath();
+          ctx.fill();
+
+          // Hipotenusa (V·t)
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(src.x, src.y);
+          ctx.lineTo(geomWave.x, geomWave.y);
+          ctx.stroke();
+
+          // Cateto opuesto (radio c·t, perpendicular al cono)
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(geomWave.x, geomWave.y);
+          ctx.lineTo(tx, ty);
+          ctx.stroke();
+
+          // Marca de ángulo recto en el punto de tangencia
+          const sq = 8;
+          const ux = (src.x - tx) / Math.hypot(src.x - tx, src.y - ty);
+          const uy = (src.y - ty) / Math.hypot(src.x - tx, src.y - ty);
+          const vx = (geomWave.x - tx) / R;
+          const vy = (geomWave.y - ty) / R;
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tx + ux * sq, ty + uy * sq);
+          ctx.lineTo(tx + ux * sq + vx * sq, ty + uy * sq + vy * sq);
+          ctx.lineTo(tx + vx * sq, ty + vy * sq);
+          ctx.stroke();
+
+          // Etiquetas c·t y V·t
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#34d399';
+          ctx.fillText('c·t', (geomWave.x + tx) * 0.5 + 6, (geomWave.y + ty) * 0.5);
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillText('V·t', (src.x + geomWave.x) * 0.5 - 10, geomWave.y + 15);
+          ctx.restore();
+        }
+      }
+
+      // 7. Dibujar el emisor / obstáculo / aeronave en src
+      ctx.save();
+      if (refFrame === 'moving') {
+        // Silueta estilizada de vehículo aerodinámico volando hacia la izquierda
+        ctx.translate(src.x, src.y);
+        ctx.fillStyle = '#f8fafc';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(-16, 0);
+        ctx.lineTo(12, -8);
+        ctx.lineTo(7, 0);
+        ctx.lineTo(12, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        // Fuente puntual de perturbación fija en el túnel
+        const glow = ctx.createRadialGradient(src.x, src.y, 1, src.x, src.y, 18);
+        glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+        glow.addColorStop(0.4, propMode === 'stationary' ? 'rgba(251, 191, 36, 0.7)' : 'rgba(34, 211, 238, 0.65)');
+        glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(src.x, src.y, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(src.x, src.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 8. Vectores de velocidad (V, c, V - c) superpuestos
+      const showVectors = document.getElementById('chkVectors').checked;
+      if (showVectors) {
+        const vecScale = 44; // 1.0 * c = 44 px
+        const vVecLen = Math.min(155, mach * vecScale);
+        const yVecTop = h - 54;
+        const xBase = w * 0.56;
+
+        // Fondo discreto para leyenda vectorial
+        ctx.save();
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.7)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(w - 265, h - 86, 252, 74, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        const bx = w - 250;
+        // Vector V (flujo o fuente según marco de referencia)
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#38bdf8';
+        const vLabelPrefix = refFrame === 'moving' ? 'Fuente' : 'Flujo';
+        ctx.fillText(`${vLabelPrefix} V = ${mach.toFixed(2)}c`, bx, h - 68);
+        drawArrow(ctx, bx + 116, h - 72, bx + 116 + Math.max(2, Math.min(110, mach * 24)), h - 72, '#38bdf8', 2.2, 7);
+
+        // Vector c (sonido)
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('Sonido c', bx, h - 49);
+        drawArrow(ctx, bx + 112, h - 53, bx + 112 + 24, h - 53, '#34d399', 2.2, 7);
+
+        // Vector frente aguas arriba (V - c)
+        const uMinusRatio = mach - 1;
+        const uColor = propMode === 'upstream' ? '#34d399' : (propMode === 'stationary' ? '#fbbf24' : '#fb7185');
+        ctx.fillStyle = uColor;
+        const signTxt = uMinusRatio > 0.005 ? '+' : '';
+        ctx.fillText(`Frente (V-c) = ${signTxt}${uMinusRatio.toFixed(2)}c`, bx, h - 28);
+        if (Math.abs(uMinusRatio) < 0.025) {
+          ctx.beginPath();
+          ctx.arc(bx + 150, h - 32, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const arrowLen = Math.max(-36, Math.min(82, uMinusRatio * 24));
+          drawArrow(ctx, bx + 150, h - 32, bx + 150 + arrowLen, h - 32, uColor, 2.4, 7);
+        }
+        ctx.restore();
+
+        // Flecha de dirección de corriente en el túnel
+        if (refFrame === 'tunnel' && mach > 0.02) {
+          drawArrow(ctx, 22, cy - 30, 22 + Math.min(95, 22 + mach * 16), cy - 30, 'rgba(56, 189, 248, 0.85)', 2.4, 8);
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.9)';
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.fillText('Flujo V →', 22, cy - 39);
+        } else if (refFrame === 'moving' && mach > 0.02) {
+          drawArrow(ctx, src.x - 18, src.y - 26, src.x - 18 - Math.min(85, 22 + mach * 14), src.y - 26, 'rgba(244, 114, 182, 0.9)', 2.4, 8);
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.95)';
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
+          ctx.fillText('← Fuente V', src.x - 90, src.y - 35);
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 6. RENDERIZADO DEL CANVAS AUXILIAR (1D Y DIAGRAMA ESPACIO-TIEMPO)
+    // ------------------------------------------------------------------
+    function drawAuxCanvas(dt) {
+      const rect = auxCanvas.parentElement.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+      const ctx = auxCtx;
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#040812';
+      ctx.fillRect(0, 0, w, h);
+
+      if (isPlaying) {
+        auxPulseAge += dt;
+        if (auxPulseAge > 2.8) auxPulseAge = 0;
+      }
+
+      const propMode = getPropagationModeFromMach(mach);
+
+      if (subView === '1d') {
+        // ---- VISTA 1: CANAL 1D DE PROPAGACIÓN DE UN PULSO ----
+        const cy = h * 0.52;
+        const x0 = w * 0.42;
+        const tubeH = 62;
+
+        // Paredes del canal 1D
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(16, cy - tubeH / 2, w - 32, tubeH);
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(16, cy - tubeH / 2);
+        ctx.lineTo(w - 16, cy - tubeH / 2);
+        ctx.moveTo(16, cy + tubeH / 2);
+        ctx.lineTo(w - 16, cy + tubeH / 2);
+        ctx.stroke();
+
+        // Línea de referencia x = 0 (posición de la perturbación)
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x0, 22);
+        ctx.lineTo(x0, h - 18);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('← AGUAS ARRIBA (x < 0)', 20, 18);
+        ctx.fillText('AGUAS ABAJO (x > 0) →', w - 155, 18);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('Fuente (x=0)', x0 - 34, h - 6);
+
+        // Escala 1D normalizada para mantener visibilidad a cualquier Mach
+        const c1d = mach <= 1.8 ? 46 : Math.max(15, 76 / mach);
+        const uMinusPx = (mach - 1) * c1d;
+        const uPlusPx = (mach + 1) * c1d;
+
+        const xLeft = x0 + uMinusPx * auxPulseAge;
+        const xRight = x0 + uPlusPx * auxPulseAge;
+
+        // Región perturbada entre el frente izquierdo y el derecho
+        const clampedL = Math.max(18, Math.min(w - 18, xLeft));
+        const clampedR = Math.max(18, Math.min(w - 18, xRight));
+        ctx.fillStyle = propMode === 'upstream'
+          ? 'rgba(16, 185, 129, 0.16)'
+          : (propMode === 'stationary' ? 'rgba(245, 158, 11, 0.18)' : 'rgba(244, 63, 94, 0.18)');
+        ctx.fillRect(clampedL, cy - tubeH / 2 + 2, Math.max(3, clampedR - clampedL), tubeH - 4);
+
+        // Frente Izquierdo (u_minus = V - c)
+        const leftCol = propMode === 'upstream' ? '#34d399' : (propMode === 'stationary' ? '#fbbf24' : '#fb7185');
+        ctx.strokeStyle = leftCol;
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = leftCol;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.moveTo(clampedL, cy - tubeH / 2);
+        ctx.lineTo(clampedL, cy + tubeH / 2);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Frente Derecho (u_plus = V + c)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(clampedR, cy - tubeH / 2);
+        ctx.lineTo(clampedR, cy + tubeH / 2);
+        ctx.stroke();
+
+        // Punto emisor en x = 0
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(x0, cy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Flechas y etiquetas de ambos frentes
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = leftCol;
+        if (propMode === 'upstream') {
+          drawArrow(ctx, clampedL, cy - 12, Math.max(22, clampedL - 28), cy - 12, leftCol, 2, 6);
+          ctx.fillText('V - c < 0', Math.max(20, clampedL - 52), cy - tubeH / 2 - 7);
+        } else if (propMode === 'stationary') {
+          ctx.fillText('V - c = 0 (Fijo)', x0 - 44, cy - tubeH / 2 - 7);
+        } else {
+          drawArrow(ctx, clampedL, cy - 12, Math.min(w - 22, clampedL + 26), cy - 12, leftCol, 2, 6);
+          ctx.fillText('V - c > 0', Math.min(w - 90, clampedL - 6), cy - tubeH / 2 - 7);
+        }
+
+        ctx.fillStyle = '#38bdf8';
+        drawArrow(ctx, clampedR, cy + 12, Math.min(w - 18, clampedR + 24), cy + 12, '#38bdf8', 2, 6);
+        ctx.fillText('V + c', Math.min(w - 48, clampedR - 14), cy + tubeH / 2 + 14);
+
+      } else {
+        // ---- VISTA 2: DIAGRAMA ESPACIO-TIEMPO (x vs t) ----
+        const ox = w * 0.44;
+        const oy = h - 28;
+        const topY = 20;
+        const maxT = oy - topY;
+
+        // Ejes x y t
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+        ctx.lineWidth = 1.4;
+        // Eje horizontal x
+        drawArrow(ctx, 18, oy, w - 16, oy, 'rgba(148, 163, 184, 0.6)', 1.4, 6);
+        // Eje vertical t
+        drawArrow(ctx, ox, oy, ox, topY - 4, 'rgba(148, 163, 184, 0.6)', 1.4, 6);
+
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('t (tiempo)', ox + 7, topY + 4);
+        ctx.fillText('x (aguas abajo) →', w - 118, oy + 15);
+        ctx.fillText('← x (aguas arriba)', 18, oy + 15);
+
+        // Pendientes dx/dt = V - c y dx/dt = V + c
+        const scaleX = mach <= 2.0 ? 34 : Math.max(12, 62 / mach);
+        const dtNorm = 2.6;
+        const dxLeft = (mach - 1) * scaleX * dtNorm;
+        const dxRight = (mach + 1) * scaleX * dtNorm;
+
+        // Sombreado del cono de influencia espacio-temporal
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + dxLeft, topY);
+        ctx.lineTo(ox + dxRight, topY);
+        ctx.closePath();
+        ctx.fillStyle = propMode === 'upstream'
+          ? 'rgba(16, 185, 129, 0.16)'
+          : (propMode === 'stationary' ? 'rgba(245, 158, 11, 0.18)' : 'rgba(244, 63, 94, 0.18)');
+        ctx.fill();
+
+        // Sombreado de Zona de Silencio en x < 0 cuando M >= 1
+        if (mach >= 0.98) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+          ctx.fillRect(18, topY, ox - 20, oy - topY);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+          ctx.font = 'bold 10px "Inter", sans-serif';
+          ctx.fillText('ZONA DE SILENCIO', 28, topY + 26);
+          ctx.font = '9px "Inter", sans-serif';
+          ctx.fillText('(Ninguna característica entra)', 28, topY + 40);
+        }
+
+        // Línea característica izquierda: x = (V - c)t
+        const leftCol = propMode === 'upstream' ? '#34d399' : (propMode === 'stationary' ? '#fbbf24' : '#fb7185');
+        ctx.strokeStyle = leftCol;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + dxLeft, topY);
+        ctx.stroke();
+
+        // Línea característica derecha: x = (V + c)t
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + dxRight, topY);
+        ctx.stroke();
+
+        // Trayectoria de la partícula del fluido: x = V t
+        ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + mach * scaleX * dtNorm, topY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Marcador temporal animado subiendo por el diagrama
+        const frac = auxPulseAge / 2.8;
+        const currY = oy - frac * maxT;
+        const currXL = ox + dxLeft * frac;
+        const currXR = ox + dxRight * frac;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(currXL, currY);
+        ctx.lineTo(currXR, currY);
+        ctx.stroke();
+
+        ctx.fillStyle = leftCol;
+        ctx.beginPath();
+        ctx.arc(currXL, currY, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(currXR, currY, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Etiquetas de las características sin cruzar las rectas
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = leftCol;
+        const leftLabelX = dxLeft <= 0
+          ? Math.max(20, ox + dxLeft - 58)
+          : Math.min(w - 115, ox + dxLeft + 6);
+        ctx.fillText('x=(V-c)t', leftLabelX, topY + 12);
+
+        ctx.fillStyle = '#38bdf8';
+        const rightLabelX = Math.min(w - 64, ox + dxRight - 56);
+        ctx.fillText('x=(V+c)t', rightLabelX, topY + 34);
+        ctx.restore();
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 7. BUCLE DE ANIMACIÓN PRINCIPAL
+    // ------------------------------------------------------------------
+    let lastTimestamp = null;
+    function animate(ts) {
+      if (lastTimestamp === null) lastTimestamp = ts;
+      const rawDt = Math.min(0.05, (ts - lastTimestamp) / 1000);
+      lastTimestamp = ts;
+      const dt = rawDt * simSpeed;
+
+      drawMainCanvas(dt);
+      drawAuxCanvas(dt);
+      requestAnimationFrame(animate);
+    }
+
+    function renderAllMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '\\(', right: '\\)', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    // Inicialización al cargar
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeCanvases();
+      updateUI();
+      seedInitialWaves();
+      requestAnimationFrame(animate);
+      if (window.katexReady) renderAllMath();
+    });
+  </script>
+</body>
+</html>
